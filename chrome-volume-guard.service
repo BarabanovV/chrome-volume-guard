@@ -1,0 +1,14 @@
+[Unit]
+Description=Repair residual Chrome playback ducking after Codex dictation
+After=pipewire.service wireplumber.service
+PartOf=graphical-session.target
+
+[Service]
+ExecStart=/usr/bin/python3 %h/.local/libexec/chrome-volume-guard.py
+Restart=on-failure
+RestartSec=2
+NoNewPrivileges=yes
+UMask=0077
+
+[Install]
+WantedBy=graphical-session.target
