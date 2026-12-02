@@ -8,7 +8,7 @@ The systemd user service watches PipeWire events and dictation-helper exits. Out
 
 ## Install
 
-Requires a Linux desktop already using PipeWire, WirePlumber and a systemd user session, Python 3.9+ with Linux pidfds, and `pw-dump`, `pw-cli`, `pw-cat`. Tested on Ubuntu 26.04 with the official Codex Linux package layout under `/usr/lib/chatgpt`.
+Requires a Linux desktop already using PipeWire, WirePlumber and a systemd user session, Python 3.9+ with Linux pidfds, and `pw-dump`, `pw-cli`, `pw-cat`. Tested with **Python 3.14.4 on Ubuntu 26.04**, using the official Codex Linux package layout under `/usr/lib/chatgpt`. Other Python versions have not been verified; use a currently supported runtime from your distribution.
 
 On Ubuntu, install any missing tools:
 
