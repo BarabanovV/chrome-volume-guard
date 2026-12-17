@@ -10,6 +10,8 @@ The guard also checks a playback stream when PipeWire reports a matching gain, i
 
 Outside dictation the guard restores the hidden `Props.volume` multiplier to `1.0` when it matches repeated quartering, such as `0.25`, `0.0625` or `0.015625`. A zero multiplier is eligible only for Google Chrome and Chromium, where repeated reductions can round to zero. The guard cannot distinguish an intentional multiplier matching this pattern from a leftover reduction. Use the normal volume sliders for manual adjustments. The guard leaves channel levels, mute, hardware outputs, passive and virtual filters, microphones, Codex streams and the regression probe alone. It never edits the WirePlumber state file or Codex package.
 
+The separate [PipeWire ducking experiment](experiments/pipewire-ducking/) measures playback at a virtual output and tests the effect of `softVolumes` on mute. It runs independently of the guard and is for isolated testing only.
+
 ## Install
 
 Requires a Linux desktop already using PipeWire, WirePlumber and a systemd user session, Python 3.9+ with Linux pidfds, and `pw-dump`, `pw-cli`, `pw-cat`. Tested on Ubuntu 26.04.1 with Python 3.14.4, PipeWire 1.6.2, WirePlumber 0.5.13 and the Codex Linux package 26.1212.42035 under `/usr/lib/chatgpt`.
