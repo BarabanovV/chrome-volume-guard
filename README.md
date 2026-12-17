@@ -1,14 +1,18 @@
-# Chrome volume guard
+# Chrome volume guard for PipeWire applications
 
 ## About
 
-Temporary workaround for [OpenAI Codex Linux dictation bug #60537](https://github.com/openai/codex/issues/60537). A playback stream closed during dictation can retain a reduced PipeWire gain, making Chrome quiet even when its volume slider shows 100%. This workaround is intended to be removed after an upstream fix is available and verified; no fix date is confirmed.
+Temporary workaround for [OpenAI Codex Linux dictation bug #60537](https://github.com/openai/codex/issues/60537). When playback ends during dictation, WirePlumber can remember the reduced PipeWire gain. The next message alert or song can be nearly silent even with its volume slider at 100%. Remove the workaround once an upstream fix passes the lifecycle test and normal playback stays at its intended level without the service.
 
-The systemd user service watches PipeWire events and dictation-helper exits. Outside dictation, it restores residual quarter-gain values to `1.0` for Google Chrome and Chromium. It preserves channel-volume sliders, mute, system output levels and intentional dictation ducking. Recovery assumes the intended scalar is `1.0`; intentional non-unity scalar settings are outside its scope. Codex package files are not changed.
+The existing `chrome-volume-guard.service` covers Chrome, Slack, Telegram Desktop and other application playback, including notification streams. It listens for the Codex capture stream in PipeWire and uses Linux pidfds to detect when the dictation helper exits. Once both are gone, it schedules one check after 40 ms. Starting another dictation cancels a pending check. There is no periodic volume scan.
+
+The guard also checks a playback stream when PipeWire reports a matching gain, including at startup. This covers alerts that ended while the microphone was active. A closed stream becomes eligible when it reappears. A very short alert may finish before the correction takes effect.
+
+Outside dictation the guard restores the hidden `Props.volume` multiplier to `1.0` when it matches repeated quartering, such as `0.25`, `0.0625` or `0.015625`. A zero multiplier is eligible only for Google Chrome and Chromium, where repeated reductions can round to zero. The guard cannot distinguish an intentional multiplier matching this pattern from a leftover reduction. Use the normal volume sliders for manual adjustments. The guard leaves channel levels, mute, hardware outputs, passive and virtual filters, microphones, Codex streams and the regression probe alone. It never edits the WirePlumber state file or Codex package.
 
 ## Install
 
-Requires a Linux desktop already using PipeWire, WirePlumber and a systemd user session, Python 3.9+ with Linux pidfds, and `pw-dump`, `pw-cli`, `pw-cat`. Tested with **Python 3.14.4 on Ubuntu 26.04**, using the official Codex Linux package layout under `/usr/lib/chatgpt`. Other Python versions have not been verified; use a currently supported runtime from your distribution.
+Requires a Linux desktop already using PipeWire, WirePlumber and a systemd user session, Python 3.9+ with Linux pidfds, and `pw-dump`, `pw-cli`, `pw-cat`. Tested on Ubuntu 26.04.1 with Python 3.14.4, PipeWire 1.6.2, WirePlumber 0.5.13 and the Codex Linux package 26.1212.42035 under `/usr/lib/chatgpt`.
 
 On Ubuntu, install any missing tools:
 
@@ -39,9 +43,9 @@ python3 "$HOME/.local/libexec/chrome-volume-guard.py" --report
 journalctl --user -u chrome-volume-guard.service -n 20 --no-pager
 ```
 
-Expect `active` and `enabled`. For an end-to-end check, leave Chrome audio playing, start and stop Codex dictation: playback should be quieter during recording and return to normal afterward.
+Expect `active` and `enabled`. Run `python3 -B -m unittest -v test_guard` in the checkout to check the policy without changing audio. Leave music playing, start and stop Codex dictation, and check that playback gets quieter while recording and returns to normal afterward. Try an alert in Slack and a voice message in Telegram. Repeat after stopping playback during dictation and starting it again afterward. Silent stream tests verify gain, channel levels and mute. Only listening can verify the actual alerts.
 
-The observer is event-driven, with one daily snapshot. Private audit logs and version-scoped counters are in `~/.local/state/chrome-volume-guard/`; logs are bounded to four files of 2 MiB each. Synthetic repairs are counted separately. No audio is recorded. Inactivity alone does not establish an upstream fix, and the service never stops or deletes itself.
+Private audit logs and version-scoped counters live in `~/.local/state/chrome-volume-guard/`. The service takes a snapshot at startup and on the next event after 24 hours. It can wait indefinitely between events. Logs take up to four files of 2 MiB each. Repairs cover all eligible applications. Diagnostic repairs are counted separately and the historical Chrome cycle counters still track only browsers. Repair categories use a fixed list and omit window titles, URLs and arbitrary application names. No audio is recorded. Inactivity alone does not establish an upstream fix. The service never stops or deletes itself.
 
 Optional lifecycle diagnostic, while not dictating:
 
@@ -62,8 +66,9 @@ rm -f -- "$HOME/.local/libexec/chrome-volume-guard.py" "$HOME/.local/libexec/chr
 systemctl --user daemon-reload
 ```
 
-Audit logs are retained. Optionally delete them when no longer needed:
+Audit logs are retained. To delete only the logs and counters after uninstalling, run the following commands in Bash.
 
 ```bash
-rm -rf -- "$HOME/.local/state/chrome-volume-guard"
+audit_dir="$HOME/.local/state/chrome-volume-guard"
+rm -f -- "$audit_dir"/{events.jsonl,events.[123].jsonl,state.json,audit.lock}
 ```

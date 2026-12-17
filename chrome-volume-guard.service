@@ -1,5 +1,5 @@
 [Unit]
-Description=Repair residual Chrome playback ducking after Codex dictation
+Description=Repair residual application playback ducking after Codex dictation
 After=pipewire.service wireplumber.service
 PartOf=graphical-session.target
 
